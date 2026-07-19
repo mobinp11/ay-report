@@ -1,0 +1,2585 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل مدیریت اساتید | گزارش جلسات و نمرات</title>
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- ===== کتابخانه‌های مورد نیاز ===== -->
+  <!-- ===== کتابخانه‌های مورد نیاز ===== -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/arabic-reshaper@2.1.2/dist/arabic-reshaper.min.js"></script>
+  <!-- در بخش head اضافه کنید -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.min.js"></script>
+  <style>
+    /* ==========================================
+           CSS CUSTOM PROPERTIES
+           ========================================== */
+    :root {
+      /* Colors */
+      --primary: #4f46e5;
+      --primary-light: #6366f1;
+      --primary-dark: #3730a3;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+
+      /* Neutrals */
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+
+      /* Background */
+      --bg-dark: #0f172a;
+      --bg-card: rgba(255, 255, 255, 0.03);
+      --border-color: rgba(255, 255, 255, 0.1);
+
+      /* Spacing - Mobile First */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 12px;
+      --space-lg: 16px;
+      --space-xl: 20px;
+      --space-2xl: 24px;
+      --space-3xl: 32px;
+
+      /* Border Radius */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-2xl: 24px;
+
+      /* Font Sizes - Mobile First */
+      --text-xs: 0.7rem;
+      --text-sm: 0.8rem;
+      --text-base: 0.9rem;
+      --text-lg: 1rem;
+      --text-xl: 1.1rem;
+      --text-2xl: 1.25rem;
+      --text-3xl: 1.5rem;
+
+      /* Transitions */
+      --transition-fast: 0.15s ease;
+      --transition-base: 0.25s ease;
+      --transition-slow: 0.35s ease;
+    }
+
+    /* ==========================================
+           RESET & BASE
+           ========================================== */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      min-height: 100vh;
+      direction: rtl;
+      color: var(--gray-800);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================
+           SCROLLBAR STYLING
+           ========================================== */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* ==========================================
+           TOP NAVIGATION
+           ========================================== */
+    .top-nav {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 var(--space-lg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: white;
+      font-weight: 800;
+    }
+
+    .nav-brand .logo-icon {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      background: linear-gradient(135deg,
+          var(--primary),
+          var(--primary-light));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+    }
+
+    .nav-brand .brand-text {
+      font-size: var(--text-sm);
+      display: none;
+    }
+
+    .nav-info {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .date-badge {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: var(--text-xs);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: none;
+      white-space: nowrap;
+    }
+
+    .date-badge i {
+      color: var(--warning);
+      margin-left: 4px;
+      font-size: var(--text-xs);
+    }
+
+    .btn-export-all {
+      padding: 6px 10px;
+      font-size: var(--text-xs);
+      white-space: nowrap;
+    }
+
+    /* ==========================================
+           MAIN CONTAINER
+           ========================================== */
+    .main-container {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: var(--space-md);
+    }
+
+    /* ==========================================
+           STATS CARDS
+           ========================================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: transform var(--transition-fast);
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .stat-card:active {
+      transform: scale(0.97);
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .stat-icon.blue {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+    }
+
+    .stat-icon.green {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+    }
+
+    .stat-icon.purple {
+      background: rgba(79, 70, 229, 0.15);
+      color: #818cf8;
+    }
+
+    .stat-icon.orange {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+    }
+
+    .stat-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .stat-content h3 {
+      font-size: var(--text-xl);
+      font-weight: 800;
+      color: white;
+      line-height: 1.2;
+    }
+
+    .stat-content p {
+      font-size: var(--text-xs);
+      color: #94a3b8;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==========================================
+           TABS CONTAINER
+           ========================================== */
+    .tabs-container {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    .tabs-nav {
+      display: flex;
+      background: rgba(0, 0, 0, 0.2);
+      border-bottom: 1px solid var(--border-color);
+      padding: var(--space-xs);
+      gap: 2px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .tabs-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      color: #94a3b8;
+      transition: all var(--transition-base);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tab-btn i {
+      font-size: var(--text-base);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+
+    .tab-content {
+      display: none;
+      padding: var(--space-lg);
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* ==========================================
+           SECTION TITLES
+           ========================================== */
+    .section-title {
+      font-size: var(--text-lg);
+      font-weight: 800;
+      color: white;
+      margin-bottom: var(--space-lg);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .section-title i {
+      color: var(--primary-light);
+      font-size: var(--text-lg);
+    }
+
+    .section-title .subtitle {
+      font-size: var(--text-xs);
+      color: #94a3b8;
+      font-weight: normal;
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    /* ==========================================
+           FORMS
+           ========================================== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .form-label {
+      font-weight: 600;
+      font-size: var(--text-sm);
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .form-label i {
+      color: var(--primary-light);
+      font-size: var(--text-base);
+      width: 18px;
+      text-align: center;
+    }
+
+    .form-input,
+    .form-textarea,
+    .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-sm);
+      font-size: var(--text-base);
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+      font-family: inherit;
+      transition: all var(--transition-base);
+    }
+
+    .form-input::placeholder,
+    .form-textarea::placeholder {
+      color: #64748b;
+      font-size: var(--text-sm);
+    }
+
+    .form-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: left 10px center;
+      background-size: 14px;
+      padding-left: 35px;
+    }
+
+    .form-select option {
+      background: #1e293b;
+      color: white;
+    }
+
+    /* Date Input Special Style */
+    .form-input-date {
+      direction: ltr;
+      text-align: center;
+      font-weight: 600;
+      letter-spacing: 1px;
+      border-color: rgba(245, 158, 11, 0.3);
+      background: rgba(245, 158, 11, 0.05);
+    }
+
+    .form-input-date:focus {
+      border-color: var(--warning);
+      background: rgba(245, 158, 11, 0.1);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+    }
+
+    .form-input:focus,
+    .form-textarea:focus,
+    .form-select:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 70px;
+      line-height: 1.7;
+    }
+
+    /* ==========================================
+           BUTTONS
+           ========================================== */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+      text-decoration: none;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-sm {
+      padding: 5px 8px;
+      font-size: var(--text-xs);
+      flex: 0 0 auto;
+      border-radius: 6px;
+    }
+
+    .btn-xs {
+      padding: 3px 6px;
+      font-size: 0.65rem;
+      flex: 0 0 auto;
+      border-radius: 4px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg,
+          var(--primary),
+          var(--primary-light));
+      color: white;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #1e293b;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      color: #e2e8f0;
+    }
+
+    .btn-outline:active {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-info {
+      background: var(--info);
+      color: white;
+    }
+
+    .btn-pdf {
+      background: #ef4444;
+      color: white;
+    }
+
+    /* ==========================================
+           TABLE TOOLBAR
+           ========================================== */
+    .table-section {
+      margin-top: var(--space-2xl);
+    }
+
+    .table-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* ==========================================
+           TABLE WRAPPER
+           ========================================== */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+
+    .table-wrapper::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 20px;
+      background: linear-gradient(to left,
+          rgba(15, 23, 42, 0.9),
+          transparent);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--transition-base);
+    }
+
+    .table-wrapper.scrollable::after {
+      opacity: 1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--text-xs);
+      min-width: 650px;
+    }
+
+    thead {
+      background: rgba(255, 255, 255, 0.05);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    th {
+      padding: 10px 8px;
+      text-align: right;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #94a3b8;
+      border-bottom: 2px solid var(--border-color);
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    /* ==========================================
+           BADGES
+           ========================================== */
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+    }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+    }
+
+    .badge-danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+    }
+
+    .badge-info {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+    }
+
+    /* ==========================================
+           TEXT PREVIEW & VIEW MORE
+           ========================================== */
+    .text-preview {
+      display: inline-block;
+      max-width: 70px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .view-more-btn {
+      display: inline-block;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 2px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.6rem;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .view-more-btn:active {
+      background: var(--primary-light);
+      transform: scale(0.95);
+    }
+
+    .pass-fail {
+      font-weight: 700;
+      font-size: var(--text-sm);
+    }
+
+    .pass {
+      color: #34d399;
+    }
+
+    .fail {
+      color: #f87171;
+    }
+
+    /* ==========================================
+           EMPTY STATE
+           ========================================== */
+    .empty-state {
+      text-align: center;
+      padding: 30px var(--space-lg);
+      color: #64748b;
+    }
+
+    .empty-state i {
+      font-size: 35px;
+      margin-bottom: 10px;
+      opacity: 0.25;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .empty-state p {
+      font-size: var(--text-sm);
+    }
+
+    /* ==========================================
+           MODAL
+           ========================================== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: flex-end;
+      padding: 0;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: #1e293b;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      animation: modalSlideUp 0.3s ease;
+    }
+
+    @keyframes modalSlideUp {
+      from {
+        transform: translateY(100%);
+      }
+
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    .modal-header {
+      padding: var(--space-lg);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      flex-shrink: 0;
+    }
+
+    .modal-header h3 {
+      font-size: var(--text-base);
+      color: white;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 16px;
+      color: white;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:active {
+      background: var(--danger);
+    }
+
+    .modal-body {
+      padding: var(--space-lg);
+      overflow-y: auto;
+      flex: 1;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Modal Content Blocks */
+    .info-row {
+      margin-bottom: var(--space-md);
+      padding: var(--space-md);
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: var(--radius-sm);
+      border-right: 3px solid var(--primary);
+      font-size: var(--text-sm);
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+
+    .info-row strong {
+      color: var(--primary-light);
+      margin-left: 6px;
+      display: inline;
+    }
+
+    .content-block {
+      margin-top: var(--space-lg);
+      padding: var(--space-md);
+      background: rgba(245, 158, 11, 0.05);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(245, 158, 11, 0.15);
+    }
+
+    .content-block h4 {
+      color: var(--warning);
+      margin-bottom: var(--space-sm);
+      font-size: var(--text-base);
+      font-weight: 700;
+    }
+
+    .content-block p {
+      font-size: var(--text-sm);
+      color: #e2e8f0;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .content-block-green {
+      background: rgba(16, 185, 129, 0.05);
+      border: 1px solid rgba(16, 185, 129, 0.15);
+    }
+
+    .content-block-green h4 {
+      color: #34d399;
+    }
+
+    /* ==========================================
+           TOAST NOTIFICATION
+           ========================================== */
+    .toast {
+      position: fixed;
+      bottom: var(--space-lg);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 20px;
+      border-radius: 20px;
+      color: white;
+      font-weight: 700;
+      font-size: var(--text-sm);
+      z-index: 9999;
+      display: none;
+      animation: toastIn 0.3s ease;
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      white-space: nowrap;
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .toast-success {
+      background: rgba(16, 185, 129, 0.9);
+    }
+
+    .toast-error {
+      background: rgba(239, 68, 68, 0.9);
+    }
+
+    .toast-info {
+      background: rgba(59, 130, 246, 0.9);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(15px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    }
+
+    /* ==========================================
+           ANALYTICS CARDS
+           ========================================== */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-md);
+    }
+
+    .analytics-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: var(--space-lg);
+      border-radius: var(--radius-md);
+    }
+
+    .analytics-card h3 {
+      color: white;
+      margin-bottom: var(--space-md);
+      font-size: var(--text-base);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 700;
+    }
+
+    .analytics-card h3 i {
+      font-size: var(--text-lg);
+    }
+
+    .analytics-card p {
+      color: #94a3b8;
+      margin-bottom: 6px;
+      font-size: var(--text-sm);
+    }
+
+    .analytics-card p strong {
+      color: #e2e8f0;
+      margin-left: 4px;
+    }
+
+    /* ==========================================
+           RESPONSIVE BREAKPOINTS
+           ========================================== */
+
+    /* 360px+ */
+    @media (min-width: 360px) {
+      :root {
+        --text-xs: 0.72rem;
+        --text-sm: 0.82rem;
+        --text-base: 0.92rem;
+      }
+
+      .nav-brand .brand-text {
+        display: inline;
+      }
+
+      .stat-card {
+        padding: var(--space-md) var(--space-lg);
+      }
+
+      .text-preview {
+        max-width: 80px;
+      }
+    }
+
+    /* 400px+ */
+    @media (min-width: 400px) {
+      .stats-grid {
+        gap: var(--space-md);
+      }
+
+      .stat-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+      }
+
+      .stat-content h3 {
+        font-size: var(--text-2xl);
+      }
+
+      .btn {
+        padding: 10px 16px;
+      }
+
+      .text-preview {
+        max-width: 90px;
+      }
+    }
+
+    /* 480px+ */
+    @media (min-width: 480px) {
+      :root {
+        --text-xs: 0.75rem;
+        --text-sm: 0.85rem;
+        --text-base: 0.95rem;
+        --space-lg: 20px;
+        --space-xl: 24px;
+      }
+
+      .top-nav {
+        height: 60px;
+        padding: 0 var(--space-xl);
+      }
+
+      .main-container {
+        padding: var(--space-lg);
+      }
+
+      .stat-content h3 {
+        font-size: var(--text-3xl);
+      }
+
+      .tab-content {
+        padding: var(--space-xl);
+      }
+
+      .table-toolbar {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .search-input {
+        width: auto;
+        flex: 1;
+        max-width: 250px;
+      }
+
+      .text-preview {
+        max-width: 100px;
+      }
+
+      .modal {
+        border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+      }
+
+      .modal-body {
+        padding: var(--space-xl);
+      }
+
+      .content-block {
+        padding: var(--space-lg);
+      }
+
+      .content-block p {
+        font-size: var(--text-base);
+      }
+    }
+
+    /* 600px+ - Tablet */
+    @media (min-width: 600px) {
+      :root {
+        --text-xs: 0.75rem;
+        --text-sm: 0.875rem;
+        --text-base: 1rem;
+        --text-lg: 1.1rem;
+        --text-xl: 1.25rem;
+        --text-2xl: 1.4rem;
+        --text-3xl: 1.6rem;
+        --space-lg: 20px;
+        --space-xl: 28px;
+        --space-2xl: 32px;
+      }
+
+      .date-badge {
+        display: inline-block;
+      }
+
+      .btn-export-all {
+        padding: 8px 14px;
+        font-size: var(--text-sm);
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-md);
+      }
+
+      .stat-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-md);
+        padding: var(--space-lg);
+      }
+
+      .stat-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        font-size: 20px;
+      }
+
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--space-lg);
+      }
+
+      .form-group.full-width {
+        grid-column: 1 / -1;
+      }
+
+      .form-textarea {
+        min-height: 85px;
+      }
+
+      .section-title .subtitle {
+        width: auto;
+        margin-top: 0;
+        margin-right: var(--space-sm);
+      }
+
+      table {
+        font-size: var(--text-sm);
+        min-width: 700px;
+      }
+
+      th {
+        padding: 12px 10px;
+        font-size: 0.7rem;
+      }
+
+      td {
+        padding: 10px;
+      }
+
+      .text-preview {
+        max-width: 120px;
+      }
+
+      .badge {
+        padding: 4px 10px;
+        font-size: 0.65rem;
+      }
+
+      .view-more-btn {
+        padding: 3px 8px;
+        font-size: 0.65rem;
+      }
+
+      .analytics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .modal-overlay {
+        align-items: center;
+        padding: var(--space-lg);
+      }
+
+      .modal {
+        border-radius: var(--radius-2xl);
+        max-width: 600px;
+        max-height: 85vh;
+      }
+
+      @keyframes modalSlideUp {
+        from {
+          opacity: 0;
+          transform: scale(0.95) translateY(10px);
+        }
+
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
+      .info-row {
+        font-size: var(--text-base);
+        padding: var(--space-md) var(--space-lg);
+      }
+    }
+
+    /* 768px+ */
+    @media (min-width: 768px) {
+      :root {
+        --space-lg: 24px;
+        --space-xl: 32px;
+        --space-2xl: 36px;
+      }
+
+      .top-nav {
+        height: 66px;
+        padding: 0 var(--space-2xl);
+      }
+
+      .nav-brand .logo-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        font-size: 20px;
+      }
+
+      .nav-brand .brand-text {
+        font-size: var(--text-lg);
+      }
+
+      .main-container {
+        padding: var(--space-xl);
+      }
+
+      .stats-grid {
+        gap: var(--space-lg);
+      }
+
+      .stat-icon {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        font-size: 22px;
+      }
+
+      .form-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-xl);
+      }
+
+      .form-grid.cols-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .search-input {
+        max-width: 300px;
+      }
+
+      table {
+        min-width: 750px;
+      }
+
+      th {
+        padding: 14px 12px;
+        font-size: 0.72rem;
+      }
+
+      td {
+        padding: 12px;
+      }
+
+      .text-preview {
+        max-width: 150px;
+      }
+
+      .content-block {
+        padding: var(--space-xl);
+      }
+
+      .modal {
+        max-width: 680px;
+      }
+    }
+
+    /* 900px+ */
+    @media (min-width: 900px) {
+      :root {
+        --text-xs: 0.78rem;
+        --text-sm: 0.9rem;
+        --text-base: 1.05rem;
+        --text-lg: 1.15rem;
+        --text-xl: 1.3rem;
+        --text-2xl: 1.5rem;
+        --text-3xl: 1.75rem;
+      }
+
+      .stat-card {
+        padding: var(--space-xl);
+      }
+
+      .text-preview {
+        max-width: 180px;
+      }
+
+      .modal {
+        max-width: 720px;
+      }
+    }
+
+    /* 1024px+ - Desktop */
+    @media (min-width: 1024px) {
+      :root {
+        --space-lg: 28px;
+        --space-xl: 36px;
+        --space-2xl: 40px;
+        --space-3xl: 48px;
+      }
+
+      .top-nav {
+        height: 72px;
+      }
+
+      .nav-brand .logo-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        font-size: 22px;
+        border-radius: 12px;
+      }
+
+      .nav-brand .brand-text {
+        font-size: var(--text-xl);
+      }
+
+      .main-container {
+        max-width: 1200px;
+        padding: var(--space-2xl);
+      }
+
+      .tab-btn {
+        padding: 12px 20px;
+        font-size: var(--text-base);
+      }
+
+      .form-grid {
+        gap: var(--space-xl);
+      }
+
+      .form-input,
+      .form-select {
+        padding: 11px 14px;
+      }
+
+      .form-textarea {
+        min-height: 100px;
+      }
+
+      table {
+        font-size: var(--text-base);
+        min-width: 800px;
+      }
+
+      th {
+        padding: 16px 14px;
+        font-size: 0.75rem;
+      }
+
+      td {
+        padding: 14px;
+      }
+
+      .text-preview {
+        max-width: 200px;
+      }
+
+      .badge {
+        padding: 5px 12px;
+        font-size: 0.7rem;
+      }
+
+      .view-more-btn {
+        padding: 4px 10px;
+        font-size: 0.7rem;
+      }
+
+      .analytics-grid {
+        gap: var(--space-xl);
+      }
+
+      .analytics-card {
+        padding: var(--space-xl);
+      }
+
+      .modal {
+        max-width: 760px;
+      }
+
+      .modal-header {
+        padding: var(--space-xl) var(--space-2xl);
+      }
+
+      .modal-body {
+        padding: var(--space-xl) var(--space-2xl);
+      }
+
+      .info-row {
+        padding: var(--space-lg) var(--space-xl);
+      }
+
+      .content-block {
+        padding: var(--space-xl);
+      }
+    }
+
+    /* 1280px+ */
+    @media (min-width: 1280px) {
+      .main-container {
+        max-width: 1300px;
+        padding: var(--space-3xl);
+      }
+
+      .stat-card {
+        padding: var(--space-2xl);
+      }
+
+      .stat-icon {
+        width: 58px;
+        height: 58px;
+        min-width: 58px;
+        font-size: 24px;
+      }
+
+      .text-preview {
+        max-width: 250px;
+      }
+
+      .modal {
+        max-width: 800px;
+      }
+    }
+
+    /* 1440px+ */
+    @media (min-width: 1440px) {
+      .main-container {
+        max-width: 1400px;
+      }
+
+      table {
+        font-size: var(--text-base);
+      }
+
+      .text-preview {
+        max-width: 300px;
+      }
+    }
+
+    /* 1600px+ */
+    @media (min-width: 1600px) {
+      .main-container {
+        max-width: 1500px;
+      }
+
+      .stats-grid {
+        gap: var(--space-xl);
+      }
+
+      .form-grid {
+        gap: var(--space-2xl);
+      }
+    }
+
+    /* ==========================================
+           PRINT STYLES
+           ========================================== */
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+      }
+
+      .top-nav,
+      .tabs-nav,
+      .btn-group,
+      .btn,
+      .table-toolbar,
+      .search-input,
+      .modal-overlay,
+      .toast,
+      .view-more-btn,
+      .table-wrapper::after {
+        display: none !important;
+      }
+
+      .main-container {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+
+      .tabs-container {
+        border: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .tab-content {
+        display: block !important;
+        padding: 0 !important;
+      }
+
+      .tab-content:not(.active) {
+        display: none !important;
+      }
+
+      .stat-card {
+        background: #f5f5f5 !important;
+        border: 1px solid #ddd !important;
+        color: black !important;
+      }
+
+      .stat-content h3,
+      .stat-content p {
+        color: black !important;
+      }
+
+      table {
+        border: 1px solid #000 !important;
+      }
+
+      th,
+      td {
+        color: black !important;
+        border-color: #ddd !important;
+      }
+
+      thead {
+        background: #f0f0f0 !important;
+      }
+
+      .badge {
+        border: 1px solid #999 !important;
+      }
+
+      .section-title {
+        color: black !important;
+      }
+
+      .content-block {
+        border: 1px solid #ddd !important;
+        background: #fafafa !important;
+      }
+
+      .content-block h4,
+      .content-block p {
+        color: black !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ========== TOP NAVIGATION ========== -->
+  <nav class="top-nav">
+    <div class="nav-brand">
+      <div class="logo-icon">
+        <i class="fas fa-graduation-cap"></i>
+      </div>
+      <span class="brand-text">پنل مدیریت اساتید</span>
+    </div>
+    <div class="nav-info">
+      <div class="date-badge" id="todayDate">
+        <i class="fas fa-calendar-alt"></i>
+      </div>
+      <a href="{% url 'reports:export_all' %}" class="btn btn-outline btn-sm btn-export-all">
+        <i class="fas fa-download"></i>
+        <span class="hide-on-mobile">خروجی کل</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ========== MAIN CONTENT ========== -->
+  <div class="main-container">
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue">
+          <i class="fas fa-calendar-check"></i>
+        </div>
+        <div class="stat-content">
+          <h3 id="totalSessions">{{ total_sessions }}</h3>
+          <p>کل جلسات</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green">
+          <i class="fas fa-user-graduate"></i>
+        </div>
+        <div class="stat-content">
+          <h3 id="totalStudents">{{ total_students }}</h3>
+          <p>دانشجویان</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple">
+          <i class="fas fa-clipboard-check"></i>
+        </div>
+        <div class="stat-content">
+          <h3 id="avgGrade">{{ avg_grade }}</h3>
+          <p>میانگین نمرات</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon orange"><i class="fas fa-chart-line"></i></div>
+        <div class="stat-content">
+          <h3 id="passRate">{{ pass_rate }}٪</h3>
+          <p>نرخ قبولی</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-container">
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="sessions">
+          <i class="fas fa-clipboard-list"></i> گزارش جلسات
+        </button>
+        <button class="tab-btn" data-tab="grades">
+          <i class="fas fa-star"></i> نمرات
+        </button>
+        <button class="tab-btn" data-tab="analytics">
+          <i class="fas fa-chart-pie"></i> آمار
+        </button>
+      </div>
+
+      <!-- Tab 1: Sessions -->
+      <div class="tab-content active" id="tab-sessions">
+        <div class="section-title">
+          <i class="fas fa-plus-circle"></i> ثبت گزارش جلسه جدید
+        </div>
+
+        <form method="post" action="{% url 'reports:session_create' %}">
+          {% csrf_token %}
+          <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label"><i class="fas fa-user-tie"></i> نام استاد</label>
+                <input type="text" class="form-input form-input-disabled" 
+                      value="{{ request.user.full_name|default:request.user.employee_code }}" 
+                      readonly disabled>
+                <input type="hidden" name="teacher" value="{{ request.user.full_name|default:request.user.employee_code }}">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-book"></i> نام درس</label>
+              {{ session_form.course }}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-hashtag"></i> شماره جلسه</label>
+              {{ session_form.session_number }}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-calendar-alt"></i> تاریخ (شمسی)</label>
+              {{ session_form.date }}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-clock"></i> ساعت شروع</label>
+              {{ session_form.start_time }}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-clock"></i> ساعت پایان</label>
+              {{ session_form.end_time }}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-info-circle"></i> وضعیت کلاس</label>
+              {{ session_form.status }}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-users"></i> تعداد حاضرین</label>
+              {{ session_form.present_count }}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label"><i class="fas fa-user-minus"></i> تعداد غایبین</label>
+              {{ session_form.absent_count }}
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-label"><i class="fas fa-chalkboard-teacher"></i> مباحث تدریس
+                شده</label>
+              {{ session_form.taught_topics }}
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-label"><i class="fas fa-tasks"></i> تکالیف و مباحث جلسه آینده</label>
+              {{ session_form.next_topics }}
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-label"><i class="fas fa-sticky-note"></i> یادداشت‌های اضافه</label>
+              {{ session_form.notes }}
+            </div>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-save"></i> ثبت گزارش
+            </button>
+            <button type="reset" class="btn btn-outline">
+              <i class="fas fa-undo"></i> پاک کردن
+            </button>
+            <button type="button" class="btn btn-pdf" onclick="exportSessionsPDF()">
+              <i class="fas fa-file-pdf"></i> PDF
+            </button>
+            <button type="button" class="btn btn-info" onclick="exportSessionsToCSV()">
+              <i class="fas fa-file-excel"></i> Excel
+            </button>
+          </div>
+        </form>
+
+        <!-- Table -->
+        <div class="table-section">
+          <div class="section-title">
+            <i class="fas fa-list"></i> گزارش‌های ثبت شده
+            <span class="subtitle">(برای متن کامل روی 🔍 کلیک کنید)</span>
+          </div>
+          <div class="table-toolbar">
+            <input class="form-input search-input" type="text" id="sessionSearch" placeholder="🔍 جستجو در گزارش‌ها..."
+              oninput="filterSessions()" />
+          </div>
+          <div class="table-wrapper" id="sessionsTableWrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>استاد</th>
+                  <th>درس</th>
+                  <th>جلسه</th>
+                  <th>تاریخ</th>
+                  <th>ساعت</th>
+                  <th>وضعیت</th>
+                  <th>حاضرین</th>
+                  <th>مباحث</th>
+                  <th>تکالیف</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="sessionsTableBody">
+                {% for session in sessions %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td><strong>{{ session.teacher }}</strong></td>
+                  <td>{{ session.course }}</td>
+                  <td>جلسه {{ session.session_number }}</td>
+                  <td>{{ session.date }}</td>
+                  <td>{{ session.start_time|time:"H:i" }} - {{ session.end_time|time:"H:i" }}</td>
+                  <td>
+                    <span
+                      class="badge badge-{% if session.status == 'برگزار شد' %}success{% elif session.status == 'کنسل شد' %}danger{% elif session.status == 'آنلاین' %}info{% else %}warning{% endif %}">
+                      {{ session.status }}
+                    </span>
+                  </td>
+                  <td>{{ session.present_count }}</td>
+                  <td>
+                    <span class="text-preview">{{ session.taught_topics|truncatechars:40 }}</span>
+                    <button class="view-more-btn" onclick="openModal({{ session.id }})">🔍</button>
+                  </td>
+                  <td>
+                    <span class="text-preview">{{ session.next_topics|truncatechars:40 }}</span>
+                    <button class="view-more-btn" onclick="openModal({{ session.id }})">🔍</button>
+                  </td>
+                  <td>
+                    <form method="post" action="{% url 'reports:session_delete' session.id %}" style="display:inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-xs"
+                        onclick="return confirm('آیا از حذف این گزارش اطمینان دارید؟')">🗑️</button>
+                    </form>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr class="empty-state">
+                  <td colspan="11">
+                    <i class="fas fa-inbox"></i>
+                    <p>هنوز گزارشی ثبت نشده است</p>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Grades -->
+      <div class="tab-content" id="tab-grades">
+        <div class="section-title">
+          <i class="fas fa-star"></i> مدیریت نمرات دانشجویان
+        </div>
+
+        <form method="post" action="{% url 'reports:student_create' %}" class="form-grid cols-2"
+          style="margin-bottom: var(--space-lg)">
+          {% csrf_token %}
+          <div class="form-group">
+            <label class="form-label"><i class="fas fa-user"></i> نام</label>
+            {{ student_form.first_name }}
+          </div>
+          <div class="form-group">
+            <label class="form-label"><i class="fas fa-user"></i> نام خانوادگی</label>
+            {{ student_form.last_name }}
+          </div>
+          <div class="form-group">
+            <label class="form-label"><i class="fas fa-book"></i> درس مربوطه</label>
+            {{ student_form.course }}
+          </div>
+          <div class="form-group">
+            <label class="form-label"><i class="fas fa-star-half-alt"></i>نمره (۰ تا ۱۰۰)</label>
+            {{ student_form.grade }}
+          </div>
+          <div class="form-group full-width">
+            <button type="submit" class="btn btn-success">
+              <i class="fas fa-plus"></i> اضافه کردن دانشجو
+            </button>
+          </div>
+        </form>
+
+        <div class="table-section">
+          <div class="table-toolbar">
+            <input class="form-input search-input" type="text" id="gradeSearch" placeholder="🔍 جستجوی دانشجو..."
+              oninput="filterStudents()" />
+            <div class="toolbar-actions">
+              <button class="btn btn-pdf btn-sm" onclick="exportGradesPDF()">
+                <i class="fas fa-file-pdf"></i> PDF
+              </button>
+              <button class="btn btn-outline btn-sm" onclick="exportGradesToCSV()">
+                <i class="fas fa-file-excel"></i> Excel
+              </button>
+            </div>
+          </div>
+          <div class="table-wrapper" id="gradesTableWrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>نام</th>
+                  <th>نام خانوادگی</th>
+                  <th>درس</th>
+                  <th>نمره</th>
+                  <th>وضعیت</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="gradesTableBody">
+                {% for student in students %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td>{{ student.first_name }}</td>
+                  <td>{{ student.last_name }}</td>
+                  <td>{{ student.course }}</td>
+                  <td><strong>{{ student.grade }}</strong></td>
+                  <td>
+                    <span class="pass-fail {% if student.status == 'قبول' %}pass{% else %}fail{% endif %}">
+                      {% if student.status == 'قبول' %}✅ قبول{% else %}❌ رد{% endif %}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="btn btn-info btn-xs" onclick="updateGrade({{ student.id }})">✏️</button>
+                    <form method="post" action="{% url 'reports:student_delete' student.id %}" style="display:inline;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-xs"
+                        onclick="return confirm('آیا از حذف این دانشجو اطمینان دارید؟')">🗑️</button>
+                    </form>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr class="empty-state">
+                  <td colspan="7">
+                    <i class="fas fa-user-graduate"></i>
+                    <p>هنوز دانشجویی ثبت نشده است</p>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Analytics -->
+      <div class="tab-content" id="tab-analytics">
+        <div class="section-title">
+          <i class="fas fa-chart-bar"></i> داشبورد آماری
+        </div>
+
+        <div class="analytics-grid">
+          <div class="analytics-card">
+            <h3>
+              <i class="fas fa-calendar" style="color: #60a5fa"></i> آمار
+              جلسات
+            </h3>
+            <div id="sessionAnalytics">
+              <p><strong>کل جلسات:</strong> {{ total_sessions }}</p>
+              <p><strong>میانگین حاضرین:</strong> {{ avg_present }} نفر</p>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>
+              <i class="fas fa-star" style="color: #34d399"></i> آمار نمرات
+            </h3>
+            <div id="gradeAnalytics">
+              <p><strong>کل دانشجویان:</strong> {{ total_students }}</p>
+              <p><strong>میانگین نمرات:</strong> {{ avg_grade }}</p>
+              <p><strong>نرخ قبولی:</strong> {{ pass_rate }}%</p>
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>
+              <i class="fas fa-info-circle" style="color: #fbbf24"></i> وضعیت
+              کلاس‌ها
+            </h3>
+            <div id="statusAnalytics">
+              {% regroup sessions by status as status_list %}
+              {% for status in status_list %}
+              <p><strong>{{ status.grouper }}:</strong> {{ status.list|length }} جلسه</p>
+              {% empty %}
+              <p>داده‌ای موجود نیست</p>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="analytics-card">
+            <h3>
+              <i class="fas fa-user-tie" style="color: #818cf8"></i> عملکرد
+              اساتید
+            </h3>
+            <div id="teacherAnalytics">
+              {% regroup sessions by teacher as teacher_list %}
+              {% for teacher in teacher_list %}
+              <p><strong>{{ teacher.grouper }}:</strong> {{ teacher.list|length }} جلسه</p>
+              {% empty %}
+              <p>داده‌ای موجود نیست</p>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL ========== -->
+  <div class="modal-overlay" id="detailsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle"><i class="fas fa-file-alt"></i> جزئیات گزارش</h3>
+        <button class="modal-close" onclick="closeModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- ========== TOAST ========== -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===== DATA FROM SERVER =====
+    const sessionsData = {{ sessions_json| safe }};
+    const studentsData = {{ students_json| safe }};
+
+    // ===== INITIALIZE DATA =====
+    let sessions = sessionsData;
+    let students = studentsData;
+
+    // ===== CSRF Token =====
+    function getCSRFToken() {
+      return document.querySelector('[name=csrf-token]').content;
+    }
+
+    // ===== UTILS =====
+    function showToast(msg, type = 'success') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast toast-${type} show`;
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    function getPersianTodayLong() {
+      return new Intl.DateTimeFormat('fa-IR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'long',
+      }).format(new Date());
+    }
+
+    function getPersianTodayShort() {
+      const now = new Date();
+      const y = new Intl.DateTimeFormat('fa-IR', { year: 'numeric' }).format(now);
+      const m = new Intl.DateTimeFormat('fa-IR', { month: '2-digit' }).format(now);
+      const d = new Intl.DateTimeFormat('fa-IR', { day: '2-digit' }).format(now);
+      return `${y}/${m}/${d}`;
+    }
+
+    document.getElementById('todayDate').innerHTML = `<i class="fas fa-calendar-alt"></i> ${getPersianTodayLong()}`;
+
+    // ===== TABS =====
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        this.classList.add('active');
+        const tabName = this.dataset.tab;
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        setTimeout(updateTableScrollIndicators, 100);
+      });
+    });
+
+    // ===== MODAL =====
+    function openModal(session) {
+      document.getElementById('modalTitle').innerHTML = `<i class="fas fa-file-alt"></i> گزارش جلسه ${session.sessionNumber} - ${session.course}`;
+      document.getElementById('modalBody').innerHTML = `
+          <div class="info-row"><strong>👨‍🏫 استاد:</strong> ${session.teacher}</div>
+          <div class="info-row"><strong>📚 درس:</strong> ${session.course}</div>
+          <div class="info-row"><strong>📅 تاریخ:</strong> ${session.date} | ⏰ ${session.startTime} - ${session.endTime}</div>
+          <div class="info-row"><strong>📊 وضعیت:</strong> ${session.status} | 👥 ${session.presentCount} | ❌ ${session.absentCount || 0}</div>
+          <div class="content-block">
+            <h4>📖 مباحث تدریس شده:</h4>
+            <p>${session.taughtTopics}</p>
+          </div>
+          <div class="content-block">
+            <h4>📝 تکالیف جلسه آینده:</h4>
+            <p>${session.nextTopics}</p>
+          </div>
+          ${session.notes ? `<div class="content-block content-block-green"><h4>💬 یادداشت:</h4><p>${session.notes}</p></div>` : ''}
+        `;
+      document.getElementById('detailsModal').classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('detailsModal').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('detailsModal').addEventListener('click', function (e) {
+      if (e.target === this) closeModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // ===== RENDER SESSIONS =====
+    function renderSessions() {
+      const search = document.getElementById('sessionSearch')?.value || '';
+      const filtered = search ? sessions.filter(s =>
+        s.teacher.includes(search) ||
+        s.course.includes(search) ||
+        s.date.includes(search) ||
+        s.taughtTopics.includes(search)
+      ) : sessions;
+
+      const tbody = document.getElementById('sessionsTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr class="empty-state"><td colspan="11"><i class="fas fa-inbox"></i><p>گزارشی یافت نشد</p></td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map((s, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td><strong>${s.teacher}</strong></td>
+              <td>${s.course}</td>
+              <td>جلسه ${s.sessionNumber}</td>
+              <td>${s.date}</td>
+              <td>${s.startTime} - ${s.endTime}</td>
+              <td><span class="badge badge-${s.status === 'برگزار شد' ? 'success' : s.status === 'کنسل شد' ? 'danger' : s.status === 'آنلاین' ? 'info' : 'warning'}">${s.status}</span></td>
+              <td>${s.presentCount}</td>
+              <td><span class="text-preview">${s.taughtTopics.substring(0, 40)}${s.taughtTopics.length > 40 ? '...' : ''}</span><button class="view-more-btn" onclick="openModal(sessions.find(x => x.id === ${s.id}))">🔍</button></td>
+              <td><span class="text-preview">${s.nextTopics.substring(0, 40)}${s.nextTopics.length > 40 ? '...' : ''}</span><button class="view-more-btn" onclick="openModal(sessions.find(x => x.id === ${s.id}))">🔍</button></td>
+              <td>
+                <form method="post" action="/reports/session/delete/${s.id}/" style="display:inline;">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="${getCSRFToken()}">
+                  <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('آیا از حذف این گزارش اطمینان دارید؟')">🗑️</button>
+                </form>
+              </td>
+            </tr>
+          `).join('');
+      }
+      setTimeout(updateTableScrollIndicators, 50);
+    }
+
+    // ===== RENDER GRADES =====
+    function renderGrades() {
+      const search = document.getElementById('gradeSearch')?.value || '';
+      const filtered = search ? students.filter(s =>
+        s.firstName.includes(search) ||
+        s.lastName.includes(search) ||
+        s.course.includes(search)
+      ) : students;
+
+      const tbody = document.getElementById('gradesTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr class="empty-state"><td colspan="7"><i class="fas fa-user-graduate"></i><p>دانشجویی یافت نشد</p></td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map((s, i) => `
+            <tr>
+              <td>${i + 1}</td>
+              <td>${s.firstName}</td>
+              <td>${s.lastName}</td>
+              <td>${s.course}</td>
+              <td><strong>${s.grade}</strong></td>
+              <td><span class="pass-fail ${s.status === 'قبول' ? 'pass' : 'fail'}">${s.status === 'قبول' ? '✅ قبول' : '❌ رد'}</span></td>
+              <td>
+                <button class="btn btn-info btn-xs" onclick="updateGrade(${s.id})">✏️</button>
+                <form method="post" action="/reports/student/delete/${s.id}/" style="display:inline;">
+                  <input type="hidden" name="csrfmiddlewaretoken" value="${getCSRFToken()}">
+                  <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('آیا از حذف این دانشجو اطمینان دارید؟')">🗑️</button>
+                </form>
+              </td>
+            </tr>
+          `).join('');
+      }
+      setTimeout(updateTableScrollIndicators, 50);
+    }
+
+    // ===== FILTER FUNCTIONS =====
+    function filterSessions() {
+      renderSessions();
+    }
+
+    function filterStudents() {
+      renderGrades();
+    }
+
+    // ===== SESSIONS CRUD =====
+    document.getElementById('sessionForm')?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const session = {
+        id: Date.now(),
+        teacher: document.getElementById('teacherName').value,
+        course: document.getElementById('courseName').value,
+        sessionNumber: document.getElementById('sessionNumber').value,
+        date: document.getElementById('sessionDate').value,
+        startTime: document.getElementById('startTime').value,
+        endTime: document.getElementById('endTime').value,
+        status: document.getElementById('classStatus').value,
+        presentCount: document.getElementById('presentCount').value,
+        absentCount: document.getElementById('absentCount').value || 0,
+        taughtTopics: document.getElementById('taughtTopics').value,
+        nextTopics: document.getElementById('nextSessionTopics').value,
+        notes: document.getElementById('notes').value,
+      };
+      sessions.unshift(session);
+      renderSessions();
+      updateStats();
+      updateAnalytics();
+      resetSessionForm();
+      showToast('✅ گزارش با موفقیت ثبت شد');
+    });
+
+    function resetSessionForm() {
+      document.getElementById('sessionForm').reset();
+      setTodayDate();
+    }
+
+    function setTodayDate() {
+      const el = document.getElementById('sessionDate');
+      if (el) {
+        const now = new Date();
+        const y = new Intl.DateTimeFormat('fa-IR', { year: 'numeric' }).format(now);
+        const m = new Intl.DateTimeFormat('fa-IR', { month: '2-digit' }).format(now);
+        const d = new Intl.DateTimeFormat('fa-IR', { day: '2-digit' }).format(now);
+        el.value = `${y}/${m}/${d}`;
+      }
+    }
+
+    function deleteSession(id) {
+      if (confirm('آیا از حذف این گزارش اطمینان دارید؟')) {
+        sessions = sessions.filter(s => s.id !== id);
+        renderSessions();
+        updateStats();
+        updateAnalytics();
+        showToast('🗑️ گزارش حذف شد');
+      }
+    }
+
+    // ===== STUDENTS CRUD =====
+    function addStudent() {
+      const fn = document.getElementById('studentFirstName').value.trim();
+      const ln = document.getElementById('studentLastName').value.trim();
+      const course = document.getElementById('gradeCourse').value;
+      const grade = parseFloat(document.getElementById('studentGrade').value);
+      if (!fn || !ln || !course || isNaN(grade)) {
+        showToast('❌ لطفاً تمام فیلدها را پر کنید', 'error');
+        return;
+      }
+      students.unshift({
+        id: Date.now(),
+        firstName: fn,
+        lastName: ln,
+        course: course,
+        grade: grade,
+        status: grade >= 10 ? 'قبول' : 'رد',
+      });
+      ['studentFirstName', 'studentLastName', 'gradeCourse', 'studentGrade'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      renderGrades();
+      updateStats();
+      updateAnalytics();
+      showToast('✅ دانشجو با موفقیت اضافه شد');
+    }
+
+    function deleteStudent(id) {
+      if (confirm('آیا از حذف این دانشجو اطمینان دارید؟')) {
+        students = students.filter(s => s.id !== id);
+        renderGrades();
+        updateStats();
+        updateAnalytics();
+        showToast('🗑️ دانشجو حذف شد');
+      }
+    }
+
+    function updateGrade(id) {
+      const ng = prompt('نمره جدید (۰-100):');
+      if (ng === null) return;
+      const g = parseFloat(ng); 
+      if (isNaN(g) || g < 0 || g > 100) {
+        showToast('❌ نمره نامعتبر', 'error');
+        return;
+      }
+      const st = students.find(s => s.id === id);
+      if (st) {
+        st.grade = g;
+        st.status = g >= 75 ? 'قبول' : 'رد';
+        renderGrades();
+        updateStats();
+        updateAnalytics();
+        showToast('✅ نمره بروزرسانی شد');
+      }
+    }
+
+    // ===== EXPORT FUNCTIONS =====
+    // ===== EXPORT FUNCTIONS (PDF - نسخه اصلاح‌شده) =====
+
+    async function exportTableAsPDF(title, headers, rows, filename) {
+      if (!rows.length) {
+        showToast('❌ داده‌ای برای خروجی نیست', 'error');
+        return;
+      }
+      showToast('⏳ در حال آماده‌سازی PDF...', 'info');
+
+      // ۱) اطمینان از لود کامل یک فونت فارسی معتبر قبل از هر کاری
+      if (!document.getElementById('pdf-fa-font')) {
+        const link = document.createElement('link');
+        link.id = 'pdf-fa-font';
+        link.rel = 'stylesheet';
+        link.href = 'https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css';
+        document.head.appendChild(link);
+      }
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.top = '0';
+      container.style.left = '-99999px';
+      container.style.width = '1400px';
+      container.style.background = '#ffffff';
+      container.style.padding = '30px';
+      container.style.direction = 'rtl';
+      container.style.fontFamily = "Vazirmatn, Tahoma, Arial, sans-serif";
+      container.lang = 'fa';
+      container.dir = 'rtl';
+
+      const titleEl = document.createElement('h2');
+      titleEl.textContent = title;
+      titleEl.style.textAlign = 'center';
+      titleEl.style.color = '#4f46e5';
+      titleEl.style.marginBottom = '20px';
+      titleEl.style.fontFamily = "Vazirmatn, Tahoma, Arial, sans-serif";
+      container.appendChild(titleEl);
+
+      // 🔥 هدر با div به جای thead
+      const headerDiv = document.createElement('div');
+      headerDiv.style.display = 'flex';
+      headerDiv.style.width = '100%';
+      headers.forEach(h => {
+        const span = document.createElement('span');
+        span.textContent = h;
+        span.style.flex = '1';
+        span.style.border = '1px solid #999';
+        span.style.padding = '8px';
+        span.style.background = '#4f46e5';
+        span.style.color = '#fff';
+        span.style.textAlign = 'center';
+        span.style.fontFamily = "Vazirmatn, Tahoma, Arial, sans-serif";
+        span.style.fontWeight = '400';
+        span.style.fontSize = '15px';
+        headerDiv.appendChild(span);
+      });
+      container.appendChild(headerDiv);
+
+      // 🔥 جدول بدون thead
+      const table = document.createElement('table');
+      table.style.width = '100%';
+      table.style.borderCollapse = 'collapse';
+      table.style.fontSize = '15px';
+      table.style.direction = 'rtl';
+      table.dir = 'rtl';
+      table.lang = 'fa';
+
+      // 🔥 tbody با همون ترتیب قبلی (rtl)
+      const tbody = document.createElement('tbody');
+      rows.forEach((row, i) => {
+        const tr = document.createElement('tr');
+        tr.style.background = i % 2 === 0 ? '#ffffff' : '#f3f4f6';
+        row.forEach(cell => {
+          const td = document.createElement('td');
+          td.textContent = (cell === null || cell === undefined) ? '' : String(cell);
+          td.dir = 'rtl';
+          td.lang = 'fa';
+          td.style.unicodeBidi = 'isolate';
+          td.style.border = '1px solid #ccc';
+          td.style.padding = '8px';
+          td.style.textAlign = 'right';
+          td.style.color = '#000';
+          td.style.wordBreak = 'break-word';
+          td.style.whiteSpace = 'pre-wrap';
+          td.style.fontFamily = "Vazirmatn, Tahoma, Arial, sans-serif";
+          td.style.fontSize = '14px';
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      container.appendChild(table);
+      document.body.appendChild(container);
+      try {
+        // ۲) صبر برای لود کامل فونت‌ها قبل از عکس‌گرفتن
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.load("16px Vazirmatn");
+          await document.fonts.ready;
+        }
+        // یک فریم اضافه صبر می‌کنیم تا مرورگر واقعاً ریفلو کنه
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+        const canvas = await html2canvas(container, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        });
+        document.body.removeChild(container);
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 8;
+        const imgWidth = pageWidth - margin * 2;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        const imgData = canvas.toDataURL('image/png');
+
+        let heightLeft = imgHeight;
+        let position = margin;
+
+        doc.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+        heightLeft -= (pageHeight - margin * 2);
+
+        while (heightLeft > 0) {
+          position = heightLeft - imgHeight + margin;
+          doc.addPage();
+          doc.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+          heightLeft -= (pageHeight - margin * 2);
+        }
+
+        doc.save(filename);
+        showToast('✅ PDF آماده شد');
+      } catch (err) {
+        if (container.parentNode) document.body.removeChild(container);
+        console.error(err);
+        showToast('❌ خطا در ساخت PDF', 'error');
+      }
+    }
+
+    async function exportSessionsPDF() {
+      const headers = ['#', 'استاد', 'درس', 'جلسه', 'تاریخ', 'ساعت', 'وضعیت', 'حاضرین', 'مباحث', 'تکالیف'];
+      const rows = sessions.map((s, i) => [
+        i + 1,
+        s.teacher,
+        s.course,
+        s.sessionNumber,
+        s.date,
+        `${s.startTime} - ${s.endTime}`,
+        s.status,
+        s.presentCount,
+        s.taughtTopics,
+        s.nextTopics,
+      ]);
+      await exportTableAsPDF('گزارشات جلسات آموزشی', headers, rows, `گزارشات_${getPersianTodayShort()}.pdf`);
+    }
+
+    // این تابع تکراری و قدیمی را حذف کن ⬇️
+    async function exportGradesPDF() {
+      if (!students.length) {
+        showToast("❌ نمره‌ای نیست", "error");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setR2L(true);
+      doc.setFontSize(16);
+      doc.setTextColor(79, 70, 229);
+      doc.text(
+        "گزارش نمرات دانشجویان",
+        doc.internal.pageSize.getWidth() / 2,
+        15,
+        { align: "center" },
+      );
+      doc.autoTable({
+        head: [["#", "نام", "نام خانوادگی", "درس", "نمره", "وضعیت"]],
+        body: students.map((s, i) => [
+          i + 1,
+          s.firstName,
+          s.lastName,
+          s.course,
+          s.grade,
+          s.status === "قبول" ? "قبول" : "رد",
+        ]),
+        startY: 22,
+        headStyles: { fillColor: [79, 70, 229] },
+      });
+      doc.save(`نمرات_${getPersianTodayShort()}.pdf`);
+      showToast("✅ PDF آماده شد");
+    }
+
+    async function exportGradesPDF() {
+      const headers = ['#', 'نام', 'نام خانوادگی', 'درس', 'نمره', 'وضعیت'];
+      const rows = students.map((s, i) => [
+        i + 1,
+        s.firstName,
+        s.lastName,
+        s.course,
+        s.grade,
+        s.status,
+      ]);
+      await exportTableAsPDF('گزارش نمرات دانشجویان', headers, rows, `نمرات_${getPersianTodayShort()}.pdf`);
+    }
+
+
+    function exportSessionsToCSV() {
+      if (!sessions.length) {
+        showToast('❌ گزارشی نیست', 'error');
+        return;
+      }
+      let csv = "استاد,درس,جلسه,تاریخ,شروع,پایان,وضعیت,حاضرین,غایبین,مباحث,تکالیف\n";
+      sessions.forEach(s => {
+        csv += `"${s.teacher}","${s.course}",${s.sessionNumber},"${s.date}","${s.startTime}","${s.endTime}","${s.status}",${s.presentCount},${s.absentCount || 0},"${s.taughtTopics}","${s.nextTopics}"\n`;
+      });
+      downloadFile(csv, "گزارشات.csv");
+      showToast('✅ فایل اکسل آماده شد');
+    }
+
+    function exportGradesToCSV() {
+      if (!students.length) {
+        showToast('❌ نمره‌ای نیست', 'error');
+        return;
+      }
+      let csv = "نام,نام خانوادگی,درس,نمره,وضعیت\n";
+      students.forEach(s => {
+        csv += `"${s.firstName}","${s.lastName}","${s.course}",${s.grade},"${s.status}"\n`;
+      });
+      downloadFile(csv, "نمرات.csv");
+      showToast('✅ فایل اکسل آماده شد');
+    }
+
+    function exportAllData() {
+      if (!sessions.length && !students.length) {
+        showToast('❌ داده‌ای برای بکاپ وجود ندارد', 'error');
+        return;
+      }
+      const data = {
+        sessions: sessions,
+        students: students,
+        exported_at: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup_${getPersianTodayShort()}.json`;
+      a.click();
+      showToast('📦 بکاپ کامل آماده شد');
+    }
+
+    function downloadFile(content, filename) {
+      const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    // ===== STATS & ANALYTICS =====
+    function updateStats() {
+      document.getElementById('totalSessions').textContent = sessions.length;
+      document.getElementById('totalStudents').textContent = students.length;
+      document.getElementById('avgGrade').textContent = students.length ?
+        (students.reduce((s, x) => s + x.grade, 0) / students.length).toFixed(1) :
+        0;
+      const pass = students.filter(s => s.status === 'قبول').length;
+      document.getElementById('passRate').textContent = students.length ?
+        Math.round((pass / students.length) * 100) + '٪' :
+        '۰٪';
+    }
+
+    function updateAnalytics() {
+      document.getElementById('sessionAnalytics').innerHTML =
+        `<p><strong>کل جلسات:</strong> ${sessions.length}</p>` +
+        `<p><strong>میانگین حاضرین:</strong> ${sessions.length ? Math.round(sessions.reduce((s, x) => s + +x.presentCount, 0) / sessions.length) : 0} نفر</p>`;
+
+      const avg = students.length ? (students.reduce((s, x) => s + x.grade, 0) / students.length).toFixed(2) : 0;
+      const pass = students.filter(s => s.status === 'قبول').length;
+      document.getElementById('gradeAnalytics').innerHTML =
+        `<p><strong>کل دانشجویان:</strong> ${students.length}</p>` +
+        `<p><strong>میانگین نمرات:</strong> ${avg}</p>` +
+        `<p><strong>نرخ قبولی:</strong> ${students.length ? ((pass / students.length) * 100).toFixed(1) : 0}%</p>`;
+
+      const sc = {};
+      sessions.forEach(s => sc[s.status] = (sc[s.status] || 0) + 1);
+      document.getElementById('statusAnalytics').innerHTML =
+        Object.entries(sc).map(([k, v]) => `<p><strong>${k}:</strong> ${v} جلسه</p>`).join('') ||
+        '<p>داده‌ای موجود نیست</p>';
+
+      const tc = {};
+      sessions.forEach(s => tc[s.teacher] = (tc[s.teacher] || 0) + 1);
+      document.getElementById('teacherAnalytics').innerHTML =
+        Object.entries(tc).map(([k, v]) => `<p><strong>${k}:</strong> ${v} جلسه</p>`).join('') ||
+        '<p>داده‌ای موجود نیست</p>';
+    }
+
+    // ===== TABLE SCROLL INDICATOR =====
+    function updateTableScrollIndicators() {
+      document.querySelectorAll('.table-wrapper').forEach((wrapper) => {
+        if (wrapper.scrollWidth > wrapper.clientWidth + 10) {
+          wrapper.classList.add('scrollable');
+        } else {
+          wrapper.classList.remove('scrollable');
+        }
+      });
+    }
+
+    window.addEventListener('resize', updateTableScrollIndicators);
+    const observer = new MutationObserver(updateTableScrollIndicators);
+    document.querySelectorAll('.table-wrapper').forEach((wrapper) => {
+      observer.observe(wrapper, { childList: true, subtree: true });
+    });
+
+    // ===== INIT =====
+    setTodayDate();
+    renderSessions();
+    renderGrades();
+    updateStats();
+    updateAnalytics();
+    updateTableScrollIndicators();
+  </script>
+</body>
+
+</html>

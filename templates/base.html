@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}پنل{% endblock %}</title>
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="{% static 'css/bootstrap.rtl.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+</head>
+
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+
+        {% include "includes/sidebar.html" %}
+
+        <div class="col-md-9 col-lg-10 p-0">
+
+            {% include "includes/navbar.html" %}
+
+            <div class="p-4">
+                {% block content %}{% endblock %}
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- JS (اصلاح شد مهم 👇) -->
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

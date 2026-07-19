@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>دسترسی غیرمجاز</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: linear-gradient(135deg, #1e1e2f, #111);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .box {
+      text-align: center;
+      padding: 40px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.05);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      animation: fadeIn 1s ease;
+    }
+
+    h1 {
+      font-size: 80px;
+      margin: 0;
+      color: #ff4d4d;
+    }
+
+    p {
+      font-size: 18px;
+      margin-top: 10px;
+      opacity: 0.8;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #ff4d4d;
+      color: white;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #ff1a1a;
+      transform: scale(1.05);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .shake {
+      animation: shake 0.5s;
+    }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="box" id="box">
+    <h1>403</h1>
+    <p>متأسفانه شما اجازه دسترسی به این صفحه را ندارید</p>
+    <button onclick="goBack()">بازگشت</button>
+  </div>
+
+  <script>
+    function goBack() {
+      const box = document.getElementById("box");
+      box.classList.add("shake");
+
+      setTimeout(() => {
+        window.history.back();
+      }, 600);
+    }
+
+    // جلوگیری از راست کلیک (اختیاری)
+    document.addEventListener("contextmenu", e => e.preventDefault());
+  </script>
+
+</body>
+</html>

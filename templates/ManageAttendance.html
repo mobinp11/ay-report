@@ -1,0 +1,154 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مانیتورینگ تردد کارکنان | ویژه سرتیم</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.rtl.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .nav-link-custom{display:block;padding:10px 15px;color:#adb5bd;text-decoration:none;border-radius:8px;margin-bottom:4px;transition:all 0.2s;}
+        .nav-link-custom:hover{background:rgba(37,99,235,0.1);color:#fff;}
+        .nav-link-custom.active{background:rgba(37,99,235,0.15);color:#60a5fa;}
+        .btn-modern{border-radius:8px;padding:10px 24px;font-weight:500;transition:all 0.3s;}
+        .btn-modern:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,0.3);}
+        .card-custom{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;}
+        .status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+        .stat-card{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:16px;transition:all 0.3s;}
+        .stat-card:hover{background:rgba(255,255,255,0.05);transform:translateY(-3px);}
+        .team-badge{background:rgba(255,255,255,0.05);padding:2px 10px;border-radius:12px;font-size:11px;color:#adb5bd;}
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+<div class="row">
+    {% include "includes/sidebar.html" %}
+<div class="col-md-9 col-lg-10 p-0">
+    {% include "includes/navbar.html" %}
+<div class="p-4">
+{% if messages %}
+{% for message in messages %}
+<div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center pt-3 pb-3 mb-4 border-bottom flex-wrap gap-2">
+<div class="d-flex align-items-center">
+<h1 class="h4 fw-bold m-0 text-white"><i class="bi bi-fingerprint text-info me-2"></i>وضعیت حضور و غیاب امروز</h1>
+</div>
+<span class="badge bg-dark text-muted border p-2 rounded-3 fw-medium">
+<i class="bi bi-calendar-event text-info me-1"></i>
+<span id="live-date">بارگذاری تاریخ...</span>
+</span>
+</div>
+
+<div class="row g-3 mb-4">
+<div class="col-6 col-md-3">
+<div class="stat-card text-center border-bottom border-success border-3">
+<p class="text-muted small mb-1">حاضر در شرکت</p>
+<h3 class="fw-bold text-success m-0">{{ team_stats.present|default:0 }} نفر</h3>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="stat-card text-center border-bottom border-warning border-3">
+<p class="text-muted small mb-1">تاخیر داشته‌اند</p>
+<h3 class="fw-bold text-warning-emphasis m-0">{{ team_stats.late|default:0 }} نفر</h3>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="stat-card text-center border-bottom border-primary border-3">
+<p class="text-muted small mb-1">مرخصی / ماموریت</p>
+<h3 class="fw-bold text-info m-0">{{ team_stats.leave|default:0 }} نفر</h3>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="stat-card text-center border-bottom border-danger border-3">
+<p class="text-muted small mb-1">غایب بدون اطلاع</p>
+<h3 class="fw-bold text-danger m-0">{{ team_stats.absent|default:0 }} نفر</h3>
+</div>
+</div>
+</div>
+
+<div class="card card-custom p-3 mb-4">
+<form method="get" class="row g-2">
+<div class="col-md-5">
+<input type="text" name="search" class="form-control bg-dark text-light border-secondary" placeholder="جستجوی نام یا کد پرسنلی..." value="{{ search_query }}">
+</div>
+<div class="col-md-4">
+<select name="status" class="form-select bg-dark text-light border-secondary">
+<option value="">فیلتر وضعیت: همه موارد</option>
+<option value="present" {% if status_filter == 'present' %}selected{% endif %}>حاضر (به موقع)</option>
+<option value="late" {% if status_filter == 'late' %}selected{% endif %}>تاخیر</option>
+<option value="leave" {% if status_filter == 'leave' %}selected{% endif %}>مرخصی</option>
+<option value="absent" {% if status_filter == 'absent' %}selected{% endif %}>غایب</option>
+</select>
+</div>
+<div class="col-md-3">
+<button type="submit" class="btn btn-primary btn-modern w-100"><i class="bi bi-search me-1"></i> بررسی تردد</button>
+</div>
+</form>
+</div>
+
+<div class="card card-custom overflow-hidden mb-5">
+<div class="table-responsive">
+<table class="table table-custom align-middle mb-0">
+<thead>
+<tr>
+    <th>نام کارمند</th>
+    <th>تیم</th>
+    <th>ساعت ورود</th>
+    <th>ساعت خروج</th>
+    <th>مدت کارکرد امروز</th>
+    <th>وضعیت تردد</th>
+</tr>
+</thead>
+<tbody>
+{% for member in team_members %}
+<tr>
+<td>
+<div class="d-flex align-items-center gap-2">
+<span class="status-dot {% if member.today_status == 'present' %}bg-success{% elif member.today_status == 'late' %}bg-warning{% elif member.today_status == 'leave' %}bg-primary{% else %}bg-secondary{% endif %}" title="{% if member.today_status == 'present' %}حاضر{% elif member.today_status == 'late' %}تاخیر{% elif member.today_status == 'leave' %}مرخصی{% else %}غایب{% endif %}"></span>
+<div class="fw-bold text-white">{{ member.full_name }}</div>
+</div>
+<small class="text-muted">{{ member.role|default:"کارمند" }}</small>
+</td>
+<td><span class="team-badge">{{ member.team_name }}</span></td>
+<td><span class="fw-bold {% if member.today_status == 'late' %}text-danger{% else %}text-light{% endif %}">{{ member.check_in|default:"-" }}</span></td>
+<td><span class="text-muted small">{{ member.check_out|default:"-" }}</span></td>
+<td>{% if member.total_hours %}<span class="badge bg-dark text-muted border">{{ member.total_hours }}</span>{% else %}<span class="text-muted small">-</span>{% endif %}</td>
+<td>{% if member.today_status == 'present' %}<span class="badge bg-success-subtle text-success px-2 py-1.5 rounded-pill small fw-bold"><i class="bi bi-check-circle me-1"></i> حاضر (به موقع)</span>{% elif member.today_status == 'late' %}<span class="badge bg-warning-subtle text-warning-emphasis px-2 py-1.5 rounded-pill small fw-bold"><i class="bi bi-exclamation-circle me-1"></i> تاخیر</span>{% elif member.today_status == 'leave' %}<span class="badge bg-primary-subtle text-info px-2 py-1.5 rounded-pill small fw-bold"><i class="bi bi-airplane me-1"></i> مرخصی</span>{% else %}<span class="badge bg-secondary-subtle text-secondary px-2 py-1.5 rounded-pill small fw-bold"><i class="bi bi-x-circle me-1"></i> غایب</span>{% endif %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-inbox me-2"></i>هیچ کاربری با این مشخصات یافت نشد.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+    function toPersianDigits(num){var id=['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];return num.toString().replace(/[0-9]/g,function(w){return id[+w];});}
+    function updateDate(){
+        var now=new Date();
+        var dateOptions={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+        var persianDateFull=new Intl.DateTimeFormat('fa-IR',dateOptions).format(now);
+        var dateElement=document.getElementById('live-date');
+        if(dateElement){dateElement.textContent=persianDateFull;}
+    }
+    updateDate();
+    setInterval(updateDate,1000);
+});
+</script>
+</body>
+</html>

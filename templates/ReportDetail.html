@@ -1,0 +1,209 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جزئیات گزارش | پنل مدیریت کارکرد</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.rtl.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .nav-link-custom{display:block;padding:10px 15px;color:#adb5bd;text-decoration:none;border-radius:8px;margin-bottom:4px;transition:all 0.2s;}
+        .nav-link-custom:hover{background:rgba(37,99,235,0.1);color:#fff;}
+        .nav-link-custom.active{background:rgba(37,99,235,0.15);color:#60a5fa;}
+        .btn-modern{border-radius:8px;padding:10px 24px;font-weight:500;transition:all 0.3s;}
+        .btn-modern:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,0.3);}
+        .card-custom{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;}
+        .comment-item{border-bottom:1px solid rgba(255,255,255,0.05);padding:12px 0;}
+        .comment-item:last-child{border-bottom:none;}
+        .user-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.05);color:#60a5fa;flex-shrink:0;}
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+<div class="row">
+    {% include "includes/sidebar.html" %}
+<div class="col-md-9 col-lg-10 p-0">
+    {% include "includes/navbar.html" %}
+<div class="p-4">
+{% if messages %}
+{% for message in messages %}
+<div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+{% endfor %}
+{% endif %}
+
+<div class="d-flex justify-content-between align-items-center pt-3 pb-3 mb-4 border-bottom flex-wrap gap-3">
+<div class="d-flex align-items-center">
+    <a href="{% if request.user.is_team_lead %}{% url 'reports:manage' %}{% else %}{% url 'reports:list' %}{% endif %}" class="btn btn-secondary btn-modern me-3">
+        <i class="bi bi-arrow-right"></i> بازگشت
+    </a>
+    <h1 class="h4 fw-bold m-0 text-white d-flex align-items-center gap-2">
+        <i class="bi bi-file-text text-info"></i> 
+        جزئیات گزارش
+    </h1>
+</div>
+{% if report.status == 'pending' and request.user.is_team_lead %}
+<div class="d-flex gap-2">
+    <form method="post" action="{% url 'reports:manage' %}" style="display:inline;">
+        {% csrf_token %}
+        <input type="hidden" name="report_id" value="{{ report.id }}">
+        <button type="submit" name="action" value="approve" class="btn btn-success btn-modern" onclick="return confirm('آیا از تایید این گزارش مطمئن هستید؟');">
+            <i class="bi bi-check2"></i> تایید
+        </button>
+        <button type="submit" name="action" value="reject" class="btn btn-danger btn-modern" onclick="return confirm('آیا از رد این گزارش مطمئن هستید؟');">
+            <i class="bi bi-x-lg"></i> رد
+        </button>
+    </form>
+</div>
+{% endif %}
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card card-custom p-4 mb-4">
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="text-muted small">عنوان گزارش</div>
+                    <div class="fw-bold text-white fs-5">{{ report.title }}</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-muted small">کاربر</div>
+                    <div class="d-flex align-items-center gap-2 mt-1">
+                        <div class="user-avatar"><i class="bi bi-person"></i></div>
+                        <div>
+                            <div class="fw-bold text-white">{{ report.user.full_name|default:report.user.employee_code }}</div>
+                            <small class="text-muted">{{ report.user.employee_code }}</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-muted small">وضعیت</div>
+                    <div class="mt-1">
+                        {% if report.status == 'pending' %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-2 rounded-pill">در انتظار بررسی</span>
+                        {% elif report.status == 'approved' %}
+                        <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill">تایید شده</span>
+                        {% elif report.status == 'rejected' %}
+                        <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill">رد شده</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-muted small">تاریخ فعالیت</div>
+                    <div class="text-white mt-1">{{ report.date|date:"Y/m/d" }}</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-muted small">مدت زمان</div>
+                    <div class="text-white mt-1">{{ report.duration_hours }} ساعت</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-muted small">تاریخ ثبت</div>
+                    <div class="text-white mt-1">{{ report.created_at|date:"Y/m/d H:i" }}</div>
+                </div>
+                {% if report.reviewed_at %}
+                <div class="col-md-6">
+                    <div class="text-muted small">تاریخ بررسی</div>
+                    <div class="text-white mt-1">{{ report.reviewed_at|date:"Y/m/d H:i" }}</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-muted small">بررسی کننده</div>
+                    <div class="text-white mt-1">
+                        {% if report.reviewed_by %}
+                            {{ report.reviewed_by.full_name|default:report.reviewed_by.employee_code }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                <div class="col-12">
+                    <div class="text-muted small">توضیحات کامل</div>
+                    <div class="text-white p-3 bg-dark rounded mt-1" style="white-space: pre-wrap; min-height: 100px;">
+                        {{ report.description|default:"توضیحی وارد نشده است." }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-custom p-4">
+            <h5 class="fw-bold text-white mb-3">
+                <i class="bi bi-chat-dots text-info"></i> نظرات ({{ comments.count }})
+            </h5>
+            
+            <form method="post" class="mb-4">
+                {% csrf_token %}
+                <div class="d-flex gap-2">
+                    <textarea name="comment" class="form-control bg-dark text-light border-secondary" rows="2" placeholder="نظر خود را بنویسید..."></textarea>
+                    <button type="submit" class="btn btn-info btn-modern" style="height: fit-content;">
+                        <i class="bi bi-send"></i> ارسال
+                    </button>
+                </div>
+            </form>
+
+            <div class="comments-list">
+                {% for comment in comments %}
+                <div class="comment-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong class="text-info">{{ comment.reviewer.full_name|default:comment.reviewer.employee_code }}</strong>
+                            <small class="text-muted me-2">{{ comment.created_at|date:"Y/m/d H:i" }}</small>
+                        </div>
+                    </div>
+                    <p class="text-white mb-0 mt-1">{{ comment.comment }}</p>
+                </div>
+                {% empty %}
+                <div class="text-muted text-center py-3">
+                    <i class="bi bi-chat-dots"></i> هنوز نظری ثبت نشده است.
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-custom p-4">
+            <h6 class="fw-bold text-white mb-3">اطلاعات تکمیلی</h6>
+            <div class="mb-3">
+                <div class="text-muted small">ایجاد کننده</div>
+                <div class="text-white">{{ report.user.full_name|default:report.user.employee_code }}</div>
+            </div>
+            <div class="mb-3">
+                <div class="text-muted small">کد پرسنلی</div>
+                <div class="text-white">{{ report.user.employee_code }}</div>
+            </div>
+            <div class="mb-3">
+                <div class="text-muted small">تاریخ ایجاد</div>
+                <div class="text-white">{{ report.created_at|date:"Y/m/d H:i" }}</div>
+            </div>
+            {% if report.reviewed_at %}
+            <div class="mb-3">
+                <div class="text-muted small">تاریخ بررسی</div>
+                <div class="text-white">{{ report.reviewed_at|date:"Y/m/d H:i" }}</div>
+            </div>
+            <div class="mb-3">
+                <div class="text-muted small">بررسی کننده</div>
+                <div class="text-white">
+                    {% if report.reviewed_by %}
+                        {{ report.reviewed_by.full_name|default:report.reviewed_by.employee_code }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+web: gunicorn worklog.wsgi:application --log-file -

@@ -1,0 +1,175 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت کارکرد | مدرن و ریسپانسیو</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.rtl.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .nav-link-custom{display:block;padding:10px 15px;color:#adb5bd;text-decoration:none;border-radius:8px;margin-bottom:4px;transition:all 0.2s;}
+        .nav-link-custom:hover{background:rgba(37,99,235,0.1);color:#fff;}
+        .nav-link-custom.active{background:rgba(37,99,235,0.15);color:#60a5fa;}
+        .stat-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px;transition:all 0.3s;}
+        .stat-card:hover{transform:translateY(-5px);box-shadow:0 8px 25px rgba(0,0,0,0.3);}
+        .stat-icon{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-size:24px;}
+        .btn-modern{border-radius:8px;padding:10px 24px;font-weight:500;transition:all 0.3s;}
+        .btn-modern:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,0.3);}
+        .task-item{border-bottom:1px solid rgba(255,255,255,0.05);padding:12px 0;transition:all 0.2s;}
+        .task-item:hover{background:rgba(255,255,255,0.02);padding-right:10px;}
+        .task-item:last-child{border-bottom:none;}
+        .status-badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;}
+        .status-todo{background:rgba(108,117,125,0.2);color:#adb5bd;}
+        .status-progress{background:rgba(255,193,7,0.2);color:#ffc107;}
+        .status-done{background:rgba(40,167,69,0.2);color:#28a745;}
+        .greeting-card{background:linear-gradient(135deg,rgba(37,99,235,0.1),rgba(37,99,235,0.02));border:1px solid rgba(37,99,235,0.2);border-radius:16px;padding:20px 25px;}
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- سایدبار -->
+            {% include "includes/sidebar.html" %}
+            <!-- محتوای اصلی -->
+            <div class="col-md-9 col-lg-10 p-0">
+                <!-- نوار بالایی -->
+                {% include "includes/navbar.html" %}
+                <!-- محتوای داشبورد -->
+                <div class="p-4">
+                    {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>
+                    {% endfor %}
+                    {% endif %}
+                    <!-- کارت خوش‌آمدگویی -->
+                    <div class="greeting-card mb-4">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h4 class="text-light mb-2"><i class="bi bi-emoji-smile text-info me-2"></i> سلام {{ request.user.full_name|default:request.user.employee_code }}!</h4>
+                                <p class="text-muted mb-0">امروز: <span id="live-date" class="text-info">...</span> | ساعت: <span id="live-clock" class="text-info fw-bold">...</span>{% if today_attendance %}<span class="badge bg-success ms-2"><i class="bi bi-check-circle-fill me-1"></i>ورود ثبت شده</span>{% endif %}</p>
+                            </div>
+                            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                {% if not today_attendance or not today_attendance.check_in_time %}
+                                <form method="post" action="{% url 'reports:check_in' %}" style="display:inline-block;">{% csrf_token %}<button type="submit" class="btn btn-success btn-modern px-4"><i class="bi bi-box-arrow-in-right me-2"></i>ثبت ورود</button></form>
+                                {% endif %}
+                                {% if today_attendance and today_attendance.check_in_time and not today_attendance.check_out_time %}
+                                <form method="post" action="{% url 'reports:check_out' %}" style="display:inline-block;">{% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-modern px-4"><i class="bi bi-box-arrow-left me-2"></i>ثبت خروج</button></form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- آمار کارت‌ها -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card text-center">
+                                <div class="stat-icon bg-info bg-opacity-10 text-info mx-auto mb-3"><i class="bi bi-file-earmark-text"></i></div>
+                                <h3 class="fw-bold text-light mb-1">{{ total_reports|default:0 }}</h3>
+                                <p class="text-muted small mb-0">کل گزارشات</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card text-center">
+                                <div class="stat-icon bg-warning bg-opacity-10 text-warning mx-auto mb-3"><i class="bi bi-hourglass-split"></i></div>
+                                <h3 class="fw-bold text-light mb-1">{{ pending_reports|default:0 }}</h3>
+                                <p class="text-muted small mb-0">در انتظار بررسی</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card text-center">
+                                <div class="stat-icon bg-success bg-opacity-10 text-success mx-auto mb-3"><i class="bi bi-check-circle"></i></div>
+                                <h3 class="fw-bold text-light mb-1">{{ approved_reports|default:0 }}</h3>
+                                <p class="text-muted small mb-0">تایید شده</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card text-center">
+                                <div class="stat-icon bg-danger bg-opacity-10 text-danger mx-auto mb-3"><i class="bi bi-x-circle"></i></div>
+                                <h3 class="fw-bold text-light mb-1">{{ rejected_reports|default:0 }}</h3>
+                                <p class="text-muted small mb-0">رد شده</p>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- آمار تیم (فقط سرتیم) -->
+                    {% if user.is_team_lead and team_stats %}
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-12">
+                            <div class="stat-card">
+                                <h6 class="fw-bold text-light mb-3"><i class="bi bi-people-fill text-info me-2"></i>آمار  {{ user.team.name }}</h6>
+                                <div class="row g-3">
+                                    <div class="col-md-3 col-6"><div class="text-center"><p class="text-muted small mb-0">اعضای تیم</p><h4 class="fw-bold text-info mb-0">{{ team_stats.members_count|default:0 }}</h4></div></div>
+                                    <div class="col-md-3 col-6"><div class="text-center"><p class="text-muted small mb-0">کل گزارشات</p><h4 class="fw-bold text-light mb-0">{{ team_stats.total|default:0 }}</h4></div></div>
+                                    <div class="col-md-3 col-6"><div class="text-center"><p class="text-muted small mb-0">در انتظار</p><h4 class="fw-bold text-warning mb-0">{{ team_stats.pending|default:0 }}</h4></div></div>
+                                    <div class="col-md-3 col-6"><div class="text-center"><p class="text-muted small mb-0">تایید شده</p><h4 class="fw-bold text-success mb-0">{{ team_stats.approved|default:0 }}</h4></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    <!-- تسک‌ها و گزارش جدید -->
+                    <div class="row g-4">
+                        <div class="col-xl-8 col-lg-7">
+                            <div class="stat-card h-100">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 class="fw-bold text-light mb-0"><i class="bi bi-kanban text-info me-2"></i>تسک‌های جاری شما</h6>
+                                    <span class="badge bg-info text-dark rounded-pill px-3 py-2">{{ user_tasks_count|default:0 }} تسک</span>
+                                </div>
+                                <div>
+                                    {% if user_tasks %}
+                                    {% for task in user_tasks|slice:":5" %}
+                                    <div class="task-item d-flex justify-content-between align-items-center">
+                                        <div class="flex-grow-1 me-3">
+                                            <div class="fw-medium text-light">{{ task.title }}</div>
+                                            <div class="text-muted small">{{ task.description|truncatechars:60 }}</div>
+                                            <div class="text-muted small mt-1"><i class="bi bi-calendar3 me-1"></i>{{ task.created_at|date:"Y/m/d" }}</div>
+                                        </div>
+                                        <span class="status-badge {% if task.status == 'done' %}status-done{% elif task.status == 'in_progress' %}status-progress{% else %}status-todo{% endif %}">{{ task.get_status_display }}</span>
+                                    </div>
+                                    {% endfor %}
+                                    {% if user_tasks|length > 5 %}
+                                    <div class="text-center mt-3"><a href="{% url 'tasks:list' %}" class="text-info small text-decoration-none">مشاهده همه تسک‌ها <i class="bi bi-arrow-left me-1"></i></a></div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="text-center py-4"><i class="bi bi-inbox text-muted fs-1 d-block mb-2"></i><p class="text-muted mb-0">تسکی برای شما ثبت نشده است.</p></div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-xl-4 col-lg-5">
+                            <div class="stat-card h-100 text-center d-flex flex-column justify-content-center">
+                                <div class="mb-3 text-info"><i class="bi bi-pencil-square fs-1"></i></div>
+                                <h6 class="fw-bold text-light mb-2">ثبت گزارش کار امروز</h6>
+                                <p class="text-muted small mb-4">برای تایید کارکرد روزانه توسط سرتیم، حتماً گزارش کار خود را ثبت کنید.</p>
+                                <a href="{% url 'reports:list' %}" class="btn btn-info btn-modern w-100 py-3 fw-bold text-dark"><i class="bi bi-plus-circle me-2"></i>ثبت گزارش جدید</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded",function(){
+            function toPersianDigits(num){var id=['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];return num.toString().replace(/[0-9]/g,function(w){return id[+w];});}
+            function updateDateTime(){
+                var now=new Date();
+                var dateOptions={weekday:'long',year:'numeric',month:'long',day:'numeric'};
+                var persianDateFull=new Intl.DateTimeFormat('fa-IR',dateOptions).format(now);
+                var dateElement=document.getElementById('live-date');
+                if(dateElement){dateElement.textContent=persianDateFull;}
+                var hours=String(now.getHours()).padStart(2,'0');
+                var minutes=String(now.getMinutes()).padStart(2,'0');
+                var seconds=String(now.getSeconds()).padStart(2,'0');
+                var persianClock=toPersianDigits(hours+':'+minutes+':'+seconds);
+                var clockElement=document.getElementById('live-clock');
+                if(clockElement){clockElement.textContent=persianClock;}
+            }
+            updateDateTime();
+            setInterval(updateDateTime,1000);
+        });
+    </script>
+</body>
+</html>

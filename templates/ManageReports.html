@@ -1,0 +1,132 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت و تایید گزارشات | ویژه سرتیم</title>
+    <link rel="stylesheet" href="{% static 'css/bootstrap.rtl.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        .nav-link-custom{display:block;padding:10px 15px;color:#adb5bd;text-decoration:none;border-radius:8px;margin-bottom:4px;transition:all 0.2s;}
+        .nav-link-custom:hover{background:rgba(37,99,235,0.1);color:#fff;}
+        .nav-link-custom.active{background:rgba(37,99,235,0.15);color:#60a5fa;}
+        .btn-modern{border-radius:8px;padding:10px 24px;font-weight:500;transition:all 0.3s;}
+        .btn-modern:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,0.3);}
+        .card-custom{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:16px;}
+        .table-custom{color:#e9ecef;}
+        .table-custom thead th{background:rgba(255,255,255,0.03);border-bottom:2px solid rgba(255,255,255,0.08);color:#adb5bd;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;padding:12px 16px;}
+        .table-custom tbody td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.05);vertical-align:middle;}
+        .table-custom tbody tr:hover{background:rgba(255,255,255,0.02);}
+        .form-control,.form-select{background:#0d0d1a;border:1px solid rgba(255,255,255,0.08);color:#e9ecef;}
+        .form-control:focus,.form-select:focus{background:#0d0d1a;border-color:#2563eb;color:#e9ecef;box-shadow:0 0 0 3px rgba(37,99,235,0.2);}
+        .modal-content{background:#1a1a2e;border:1px solid rgba(255,255,255,0.08);border-radius:16px;}
+    </style>
+</head>
+<body>
+<div class="container-fluid">
+<div class="row">
+    {% include "includes/sidebar.html" %}
+<div class="col-md-9 col-lg-10 p-0">
+    {% include "includes/navbar.html" %}
+<div class="p-4">
+<div class="d-flex justify-content-between align-items-center pt-3 pb-3 mb-4 border-bottom">
+<div class="d-flex align-items-center">
+<h1 class="h4 fw-bold m-0 text-white"><i class="bi bi-clipboard-check text-info me-2"></i>بررسی و تایید گزارش کارکرد تیم</h1>
+</div>
+</div>
+<div class="row g-3 mb-4">
+<div class="col-md-4">
+<div class="card card-custom p-4 d-flex flex-row align-items-center justify-content-between border-start border-warning border-4">
+<div><p class="text-muted small mb-1">نیازمند بررسی و تایید</p><h4 class="fw-bold text-light m-0">{{ team_pending_count|default:0 }} گزارش</h4></div>
+<div class="bg-warning-subtle text-warning px-3 py-2 rounded-3 fs-3"><i class="bi bi-hourglass-split"></i></div>
+</div>
+</div>
+<div class="col-md-4">
+<div class="card card-custom p-4 d-flex flex-row align-items-center justify-content-between border-start border-success border-4">
+<div><p class="text-muted small mb-1">تایید شده (امروز)</p><h4 class="fw-bold text-light m-0">{{ today_approved|default:0 }} مورد</h4></div>
+<div class="bg-success-subtle text-success px-3 py-2 rounded-3 fs-3"><i class="bi bi-check-circle"></i></div>
+</div>
+</div>
+<div class="col-md-4">
+<div class="card card-custom p-4 d-flex flex-row align-items-center justify-content-between border-start border-primary border-4">
+<div><p class="text-muted small mb-1">مجموع کارکرد امروز تیم</p><h4 class="fw-bold text-light m-0">{{ total_hours|default:0 }} ساعت</h4></div>
+<div class="bg-primary-subtle text-info px-3 py-2 rounded-3 fs-3"><i class="bi bi-people"></i></div>
+</div>
+</div>
+</div>
+<div class="card card-custom p-3 mb-4">
+<form method="get" class="row g-2 align-items-center">
+<div class="col-md-4">
+<select name="user" class="form-select bg-dark text-light border-secondary">
+<option value="">همه کارشناسان زیرمجموعه</option>
+{% for user in all_users %}
+<option value="{{ user.id }}" {% if selected_user == user.id|stringformat:"s" %}selected{% endif %}>
+    {{ user.full_name|default:user.employee_code }} ({{ user.employee_code }})
+</option>
+{% endfor %}
+</select>
+</div>
+<div class="col-md-4">
+<select name="status" class="form-select bg-dark text-light border-secondary">
+<option value="">وضعیت: همه موارد</option>
+<option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>در انتظار تایید</option>
+<option value="approved" {% if selected_status == 'approved' %}selected{% endif %}>تایید شده</option>
+<option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>رد شده</option>
+</select>
+</div>
+<div class="col-md-4">
+<button type="submit" class="btn btn-primary btn-modern w-100"><i class="bi bi-filter me-1"></i> اعمال فیلتر هوشمند</button>
+</div>
+</form>
+</div>
+<div class="card card-custom overflow-hidden mb-5">
+<div class="table-responsive">
+<table class="table table-custom align-middle mb-0">
+<thead>
+<tr><th>کارشناس</th><th>تاریخ فعالیت</th><th>عنوان عملکرد</th><th>مدت زمان</th><th>وضعیت</th><th class="text-center">عملیات بررسی</th></tr>
+</thead>
+<tbody>
+{% for report in reports %}
+<tr>
+<td><div class="fw-bold text-white">{{ report.user.full_name|default:report.user.employee_code }}</div><small class="text-muted">{{ report.user.get_role_display|default:"کارمند" }}</small></td>
+<td><span class="small text-secondary">{{ report.date|date:"Y/m/d" }}</span></td>
+<td><div class="fw-medium text-muted">{{ report.title|truncatechars:50 }}</div></td>
+<td><span class="badge bg-dark text-muted border">{{ report.duration_hours }} ساعت</span></td>
+<td>
+{% if report.status == 'pending' %}<span class="badge bg-warning-subtle text-warning-emphasis px-2 py-1.5 rounded-pill small fw-bold">در انتظار بررسی</span>
+{% elif report.status == 'approved' %}<span class="badge bg-success-subtle text-success px-2 py-1.5 rounded-pill small fw-bold">تایید شده</span>
+{% elif report.status == 'rejected' %}<span class="badge bg-danger-subtle text-danger px-2 py-1.5 rounded-pill small fw-bold">رد شده</span>{% endif %}
+</td>
+<td class="text-center">
+<div class="d-flex justify-content-center gap-1">
+<a href="{% url 'reports:detail' report.id %}" class="btn btn-sm btn-dark border btn-modern py-1 px-2" title="مشاهده کامل">
+    <i class="bi bi-eye"></i>
+</a>
+{% if report.status == 'pending' %}
+<form method="post" action="{% url 'reports:manage' %}" style="display:inline;">
+{% csrf_token %}
+<input type="hidden" name="report_id" value="{{ report.id }}">
+<button type="submit" name="action" value="approve" class="btn btn-sm btn-success btn-modern py-1 px-2" title="تایید"><i class="bi bi-check2"></i></button>
+<button type="submit" name="action" value="reject" class="btn btn-sm btn-outline-danger btn-modern py-1 px-2" title="رد"><i class="bi bi-x-lg"></i></button>
+</form>
+{% endif %}
+</div>
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-inbox me-2"></i>هیچ گزارشی برای بررسی وجود ندارد.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

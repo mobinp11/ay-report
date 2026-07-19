@@ -1,0 +1,32 @@
+            <div class="col-md-3 col-lg-2 bg-body-tertiary p-0 shadow-sm sticky-sidebar border-end border-secondary-subtle">
+                <div class="offcanvas-md offcanvas-start bg-body-tertiary h-100 w-100" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+                    <div class="offcanvas-header border-bottom d-md-none">
+                        <h5 class="offcanvas-title fw-bold text-info" id="sidebarMenuLabel">منوی دسترسی</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
+                    </div>
+                    <div class="offcanvas-body d-flex flex-column p-3">
+                        <div class="text-center my-3 d-none d-md-block">
+                            <h5 class="fw-bold text-info mb-1"><i class="bi bi-person-workspace"></i> مدیریت کارکرد</h5>
+                            <hr class="text-muted">
+                        </div>
+                        <nav class="nav flex-column h-100">
+                            <a href="{% url 'reports:dashboard' %}" class="nav-link-custom active"><i class="bi bi-grid-1x2-fill me-2"></i> داشبورد جامع</a>
+                            <a href="{% url 'tasks:list' %}"  class="nav-link-custom"><i class="bi bi-list me-2"></i> مدیریت تسک‌ها{% if user_tasks_count > 0 %}<span class="badge bg-danger ms-auto rounded-pill">{{ user_tasks_count }}</span>{% endif %}</a>
+                            <a href="{% url 'reports:list' %}" class="nav-link-custom"><i class="bi bi-file-earmark-text-fill me-2"></i> گزارشات روزانه{% if pending_reports > 0 %}<span class="badge bg-warning ms-auto rounded-pill">{{ pending_reports }}</span>{% endif %}</a>
+                            {% with allowed_codes="041,Sijeey,gahremany,Tahafaramarzi,zoriye" %}
+                                {% if request.user.employee_code in allowed_codes %}
+                                    <a href="{% url 'reports:check' %}" class="nav-link-custom"><i class="bi bi-clock-fill me-2"></i>ثبت گزارش کلاس</a>
+                                {% endif %}
+                            {% endwith %}
+                                <a href="{% url 'reports:schedule' %}" class="nav-link-custom"><i class="bi bi-clock-fill me-2"></i>تایم کلاس ها</a>
+                            {% if user.is_team_lead %}
+                            <a href="{% url 'reports:manage' %}" class="nav-link-custom"><i class="bi bi-check2-square me-2"></i> بررسی گزارشات تیمی<span class="badge bg-danger ms-auto rounded-pill">{{ team_pending_count|default:0 }}</span></a>
+                            <a href="{% url 'reports:attendance' %}" class="nav-link-custom"><i class="bi bi-people-fill me-2"></i> مانیطورینگ تردد تیم</a>
+                            {% endif %}
+                            <a href="{% url 'accounts:settings' %}" class="nav-link-custom"><i class="bi bi-gear-fill me-2"></i> تنظیمات حساب</a>
+                            <a href="{% url 'accounts:logout' %}" class="nav-link-custom text-danger mt-auto border-top border-secondary-subtle pt-3"><i class="bi bi-box-arrow-right me-2"></i> خروج از سیستم</a>
+                        </nav>
+                    </div>
+                    <p class="text-muted small text-center">v: 3.0</p>
+                </div>
+            </div>
